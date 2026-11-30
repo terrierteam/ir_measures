@@ -1,6 +1,9 @@
 __version__ = "0.4.3"
 import sys
 import logging
+from collections import defaultdict
+from itertools import groupby
+from operator import attrgetter
 from ir_measures import util
 from ir_measures import lazylibs
 from ir_measures.util import (
@@ -69,13 +72,48 @@ calc = DefaultPipeline.calc
 run_inputs = DefaultPipeline.run_inputs
 qrel_inputs = DefaultPipeline.qrel_inputs
 
+def iter_calc_grouped(measures, qrels, run):
+    """Yield metrics from a run grouped by query ID, one query at a time.
+
+    Use this with large TREC runs or ranked lists produced on demand. All
+    documents for a query must be consecutive, but the query IDs may appear in
+    any order. Qrels are indexed once and the run is buffered one query at a
+    time, including when the measures use different providers.
+
+    This API is for measures computed independently per query. Queries in the
+    qrels with no retrieved documents yield the measure's default value.
+    """
+    measures = tuple(dict.fromkeys(measures))
+    converter = util.QrelsConverter(qrels)
+    if isinstance(qrels, dict):
+        by_query = {qid: {qid: docs} for qid, docs in qrels.items()}
+    else:
+        by_query = defaultdict(list)
+        for judgment in converter.as_namedtuple_iter():
+            by_query[judgment.query_id].append(judgment)
+
+    seen = set()
+    docs = util.RunConverter(run).as_namedtuple_iter()
+    for qid, group in groupby(docs, key=attrgetter('query_id')):
+        if qid in seen:
+            raise ValueError(f'Run is not grouped by query ID: {qid!r} appears again.')
+        seen.add(qid)
+        if qid in by_query:
+            yield from iter_calc(measures, by_query[qid], list(group))
+
+    for qid in by_query:
+        if qid not in seen:
+            for measure in measures:
+                yield Metric(query_id=qid, measure=measure, value=measure.DEFAULT)
+
+
 __all__ = [
     'accuracy', 'cwl_eval', 'compat', 'gdeval', 'pytrec_eval', 'trectools', 'judged', 'msmarco', 'pyndeval', 'ranx',
     'runtime',
     'define', 'define_byquery',
     'CwlMetric',
     'DefaultPipeline',
-    'evaluator', 'calc_ctxt', 'iter_calc', 'calc_aggregate', 'calc',
+    'evaluator', 'calc_ctxt', 'iter_calc', 'calc_aggregate', 'calc', 'iter_calc_grouped',
     'Accuracy', 'alpha_DCG', 'alpha_nDCG', 'AP', 'AP_IA', 'BaseMeasure', 'BPM', 'Bpref', 'BPref', 'Compat', 'ERR',
     'ERR_IA', 'infAP', 'INSQ', 'INST', 'IPrec', 'Judged', 'MAP', 'MAP_IA', 'MeanAgg', 'Measure', 'MRR', 'nDCG', 'NDCG',
     'NERR10', 'NERR11', 'NERR8', 'NERR9', 'nERR_IA', 'nNRBP', 'NRBP', 'NumQ', 'NumRel', 'NumRelRet', 'NumRet', 'P',
