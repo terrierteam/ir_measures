@@ -7,6 +7,16 @@ from ir_measures import *
 
 class TestCompat(unittest.TestCase):
 
+    def test_score_shift_preserves_compat(self):
+        qrels = {'q': dict.fromkeys('abcd', 1)}
+        scores = {'a': 2.0, 'x': 1.0}
+        baseline = ir_measures.calc_aggregate([Compat], qrels, {'q': scores})[Compat]
+        self.assertAlmostEqual(baseline, 0.5364539461122904)
+        for shift in (-2.0, -3.0):
+            with self.subTest(shift=shift):
+                run = {'q': {doc: score + shift for doc, score in scores.items()}}
+                self.assertAlmostEqual(ir_measures.calc_aggregate([Compat], qrels, run)[Compat], baseline)
+
     def test_measures(self):
         qrels = list(ir_measures.read_trec_qrels(os.path.join(os.path.dirname(__file__), 'compat.qrels')))
         run = list(ir_measures.read_trec_run(os.path.join(os.path.dirname(__file__), 'compat.run')))
