@@ -47,7 +47,8 @@ def compatibility(qrels, run, p, normalize):
     ranking.sort()
     ranking.sort(key=lambda docno: run[docno], reverse=True)
     ideal = [docno for docno in qrels if qrels[docno] > 0]
-    ideal.sort(key=lambda docno: run[docno] if docno in run else 0.0, reverse=True)
+    rank = {docno: i for i, docno in enumerate(ranking)}
+    ideal.sort(key=lambda docno: rank.get(docno, len(ranking)))
     ideal.sort(key=lambda docno: qrels[docno], reverse=True)
     depth = max(len(ranking), len(ideal))
     score = rbo(ranking, ideal, p, depth)
