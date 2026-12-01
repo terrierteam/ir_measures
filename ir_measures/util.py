@@ -227,18 +227,13 @@ class RunConverter:
             raise ValueError(f'unknown run format: {err}')
 
     def as_sorted_namedtuple_iter(self):
-        qid = None
-        items = []
-        def flush():
-            return sorted(items, key=lambda x: x.score, reverse=True)
-        for item in self.as_namedtuple_iter():
-            if qid is None or item.query_id != qid:
-                yield from flush()
-                items = []
-                qid = item.query_id
-            items.append(item)
-        if qid is not None:
-            yield from flush()
+        if isinstance(self.run, dict):
+            for qid, docs in self.run.items():
+                for did, score in sorted(docs.items(), key=lambda item: item[1], reverse=True):
+                    yield ScoredDoc(qid, did, score)
+        else:
+            for ranking in self.as_sorteddict().values():
+                yield from ranking
 
     def as_sorteddict(self) -> Dict[str, List[ScoredDoc]]:
         """Returns a map of topic ID -> sorted list of documents"""

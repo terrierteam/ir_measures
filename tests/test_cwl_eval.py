@@ -7,6 +7,16 @@ from ir_measures import *
 
 class TestCwlEval(unittest.TestCase):
 
+    def test_interleaved_queries(self):
+        qrels = {qid: {'a': 1, 'b': 1, 'x': 0, 'y': 0} for qid in ('q1', 'q2')}
+        measure = SDCG(max_rel=1)@1
+        for docs, expected in [('axy', 1.0), ('xab', 0.0)]:
+            with self.subTest(docs=docs):
+                run = (ScoredDoc(qid, doc, 3 - rank) for rank, doc in enumerate(docs) for qid in qrels)
+                result = ir_measures.calc([measure], qrels, run)
+                self.assertEqual(result.aggregated[measure], expected)
+                self.assertCountEqual([(m.query_id, m.value) for m in result.per_query], [('q1', expected), ('q2', expected)])
+
     def test_measures(self):
         qrels = list(ir_measures.read_trec_qrels(os.path.join(os.path.dirname(__file__), 'cwl.qrels')))
         run = list(ir_measures.read_trec_run(os.path.join(os.path.dirname(__file__), 'cwl.run')))
