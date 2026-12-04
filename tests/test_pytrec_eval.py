@@ -62,6 +62,14 @@ class TestPytrecEval(BaseMeasureTest):
         self.assertEqual(result[1].value, 0)
         self.assertEqual(provider.calc_aggregate([measure], qrels, run)[measure], 0)
 
+    def test_numret_with_judged_only_metric(self):
+        qrels = {"q": {"relevant": 1}}
+        run = {"q": {"unjudged": 2.0, "relevant": 1.0}}
+        provider = ir_measures.providers.PytrecEvalProvider()
+        for metrics in itertools.permutations([ir_measures.NumRet, ir_measures.nDCG(judged_only=True)@2]):
+            with self.subTest(metrics=metrics):
+                self.assertEqual(provider.calc_aggregate(metrics, qrels, run)[ir_measures.NumRet], 2)
+
     def test_NumQ(self):
         qrels = list(ir_measures.read_trec_qrels('''
 0 0 D0 0
