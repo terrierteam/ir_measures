@@ -99,21 +99,13 @@ class PytrecEvalProvider(providers.Provider):
                 measure_str = 'bpref'
             elif measure.NAME == 'NumRet':
                 if measure['rel'] is NOT_PROVIDED:
-                    # Doesn't matter where this goes... Put it in an existing invocation, or just (1,) if none yet exist
-                    if invocations:
-                        invocation_key = next(iter(invocations))
-                    else:
-                        invocation_key = (1, 0, None, False)
+                    invocation_key = (1, 0, None, False)
                     measure_str = 'num_ret'
                 else:
                     invocation_key = (measure['rel'], 0, None, False)
                     measure_str = 'num_rel_ret'
             elif measure.NAME == 'NumQ':
-                # Doesn't matter where this goes... Put it in an existing invocation, or just (1,) if none yet exist
-                if invocations:
-                    invocation_key = next(iter(invocations))
-                else:
-                    invocation_key = (1, 0, None, False)
+                invocation_key = (1, 0, None, False)
                 measure_str = 'num_q'
             elif measure.NAME == 'NumRel':
                 invocation_key = (measure['rel'], 0, None, False)
