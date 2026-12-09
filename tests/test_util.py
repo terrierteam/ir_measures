@@ -1,11 +1,28 @@
 import pandas as pd
 import unittest
 import itertools
+import gzip
+import tempfile
+from pathlib import Path
 import ir_measures
 from ir_measures import *
 from pandas.testing import assert_frame_equal
 
 class TestUtil(unittest.TestCase):
+
+    def test_read_trec_paths(self):
+        cases = [
+            (read_trec_qrels, 'q1 0 d1 2\n', Qrel('q1', 'd1', 2)),
+            (read_trec_run, 'q1 Q0 d1 1 2.5 run\n', ScoredDoc('q1', 'd1', 2.5)),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            for reader, contents, expected in cases:
+                for name, opener in [('input', open), ('input.gz', gzip.open)]:
+                    with self.subTest(reader=reader.__name__, name=name):
+                        path = Path(directory) / name
+                        with opener(path, 'wt') as stream:
+                            stream.write(contents)
+                        self.assertEqual(list(reader(path)), [expected])
 
     def test_parse_trec_measure(self):
         cases = {

@@ -3,6 +3,7 @@ import re
 import io
 import ast
 import gzip
+import os
 import contextlib
 import itertools
 import tempfile
@@ -283,13 +284,12 @@ def read_trec_qrels(file):
             if line.strip():
                 query_id, iteration, doc_id, relevance = line.split()
                 yield Qrel(query_id=query_id, doc_id=doc_id, relevance=int(relevance), iteration=iteration)
-    elif isinstance(file, str):
-        if '\n' in file:
-            yield from read_trec_qrels(io.StringIO(file))
-        else:
-            reader = gzip.open if file.endswith('.gz') else open
-            with reader(file, 'rt') as f:
-                yield from read_trec_qrels(f)
+    elif isinstance(file, str) and '\n' in file:
+        yield from read_trec_qrels(io.StringIO(file))
+    elif isinstance(file, (str, os.PathLike)):
+        reader = gzip.open if os.fsdecode(file).endswith('.gz') else open
+        with reader(file, 'rt') as f:
+            yield from read_trec_qrels(f)
 
 def parse_trec_run(file):
     warnings.warn("parse_trec_run deprecated in 0.2.0. Please use ir_measures.read_trec_run() instead.", DeprecationWarning)
@@ -301,13 +301,12 @@ def read_trec_run(file):
             if line.strip():
                 query_id, iteration, doc_id, rank, score, tag = line.split()
                 yield ScoredDoc(query_id=query_id, doc_id=doc_id, score=float(score))
-    elif isinstance(file, str):
-        if '\n' in file:
-            yield from read_trec_run(io.StringIO(file))
-        else:
-            reader = gzip.open if file.endswith('.gz') else open
-            with reader(file, 'rt') as f:
-                yield from read_trec_run(f)
+    elif isinstance(file, str) and '\n' in file:
+        yield from read_trec_run(io.StringIO(file))
+    elif isinstance(file, (str, os.PathLike)):
+        reader = gzip.open if os.fsdecode(file).endswith('.gz') else open
+        with reader(file, 'rt') as f:
+            yield from read_trec_run(f)
 
 
 _AST_PARSE_ERROR = 'problem parsing measure {}; must be in format Measure(k1=v1, k2=v2)@c'
