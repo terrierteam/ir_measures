@@ -44,6 +44,16 @@ class TestMeasures(unittest.TestCase):
                     self.assertAlmostEqual(result.query_id, query_id, delta=0.0001)
                     self.assertAlmostEqual(result.value, value, delta=0.0001)
 
+    def test_judged_measures_iterator(self):
+        qrels = {'0': {'D0': 1}, '1': {'D1': 1}}
+        run = {'0': {'D0': 2.0, 'D9': 1.0}}
+        measures = [Judged(cutoff=1), Judged(cutoff=2)]
+        provider = ir_measures.judged
+
+        expected = provider.calc_aggregate(measures, qrels, run)
+        self.assertEqual(expected, {Judged(cutoff=1): 0.5, Judged(cutoff=2): 0.25})
+        self.assertEqual(provider.calc_aggregate(iter(measures), qrels, run), expected)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -15,6 +15,7 @@ class JudgedProvider(providers.Provider):
     ]
 
     def _evaluator(self, measures, qrels):
+        measures = list(measures) # may be an iterator, and is used again below
         cutoffs = []
         for measure in measures:
             if measure.NAME == 'Judged':
