@@ -72,7 +72,7 @@ calc = DefaultPipeline.calc
 run_inputs = DefaultPipeline.run_inputs
 qrel_inputs = DefaultPipeline.qrel_inputs
 
-def iter_calc_grouped(measures, qrels, run):
+def iter_calc_by_query(measures, qrels, run):
     """Yield metrics from a run grouped by query ID, one query at a time.
 
     Use this with large TREC runs or ranked lists produced on demand. All
@@ -81,7 +81,8 @@ def iter_calc_grouped(measures, qrels, run):
     time, including when the measures use different providers.
 
     This API is for measures computed independently per query. Queries in the
-    qrels with no retrieved documents yield the measure's default value.
+    qrels absent from the run yield the measure's default value. A run
+    dictionary can also explicitly include a query with an empty document dict.
     """
     measures = tuple(dict.fromkeys(measures))
     converter = util.QrelsConverter(qrels)
@@ -92,14 +93,21 @@ def iter_calc_grouped(measures, qrels, run):
         for judgment in converter.as_namedtuple_iter():
             by_query[judgment.query_id].append(judgment)
 
+    if isinstance(run, dict):
+        query_runs = ((qid, {qid: documents}) for qid, documents in run.items())
+    else:
+        docs = util.RunConverter(run).as_namedtuple_iter()
+        query_runs = (
+            (qid, list(group)) for qid, group in groupby(docs, key=attrgetter('query_id'))
+        )
+
     seen = set()
-    docs = util.RunConverter(run).as_namedtuple_iter()
-    for qid, group in groupby(docs, key=attrgetter('query_id')):
+    for qid, query_run in query_runs:
         if qid in seen:
             raise ValueError(f'Run is not grouped by query ID: {qid!r} appears again.')
         seen.add(qid)
         if qid in by_query:
-            yield from iter_calc(measures, by_query[qid], list(group))
+            yield from iter_calc(measures, by_query[qid], query_run)
 
     for qid in by_query:
         if qid not in seen:
@@ -113,7 +121,7 @@ __all__ = [
     'define', 'define_byquery',
     'CwlMetric',
     'DefaultPipeline',
-    'evaluator', 'calc_ctxt', 'iter_calc', 'calc_aggregate', 'calc', 'iter_calc_grouped',
+    'evaluator', 'calc_ctxt', 'iter_calc', 'calc_aggregate', 'calc', 'iter_calc_by_query',
     'Accuracy', 'alpha_DCG', 'alpha_nDCG', 'AP', 'AP_IA', 'BaseMeasure', 'BPM', 'Bpref', 'BPref', 'Compat', 'ERR',
     'ERR_IA', 'infAP', 'INSQ', 'INST', 'IPrec', 'Judged', 'MAP', 'MAP_IA', 'MeanAgg', 'Measure', 'MRR', 'nDCG', 'NDCG',
     'NERR10', 'NERR11', 'NERR8', 'NERR9', 'nERR_IA', 'nNRBP', 'NRBP', 'NumQ', 'NumRel', 'NumRelRet', 'NumRet', 'P',

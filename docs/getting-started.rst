@@ -91,13 +91,13 @@ Per-topic results can be calculated using ``iter_calc``:
 
 Here again, the results from ``iter_calc`` may not be returned in a predictable order [1]_.
 
-For a large run grouped by query, use ``iter_calc_grouped`` to keep only
+For a large run grouped by query, use ``iter_calc_by_query`` to keep only
 one query's results in memory while computing per-query measures. For
 example, a TREC run with all documents for each query on consecutive lines
 can be read without loading the entire file::
 
     with open("run.trec") as run_file:
-        for metric in ir_measures.iter_calc_grouped(
+        for metric in ir_measures.iter_calc_by_query(
             [nDCG@10, Judged@10], qrels, ir_measures.read_trec_run(run_file)
         ):
             print(metric)
