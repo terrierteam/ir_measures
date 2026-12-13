@@ -265,7 +265,7 @@ class RunConverter:
             for scoreddoc in self.as_namedtuple_iter():
                 key = scoreddoc.query_id
                 rank = ranks.setdefault(key, 0)
-                f.write('{query_id} Q0 {doc_id} {rank} {score} run\n'.format(**scoreddoc._asdict(), rank=rank))
+                f.write(f'{key} Q0 {scoreddoc.doc_id} {rank} {scoreddoc.score} run\n')
                 ranks[key] += 1
             f.flush()
             f.seek(0)
