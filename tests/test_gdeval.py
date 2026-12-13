@@ -1,9 +1,18 @@
+from collections import namedtuple
 import unittest
 import itertools
 import ir_measures
 
 
 class TestPytrecEval(unittest.TestCase):
+
+    def test_run_with_rank_field(self):
+        RankedDoc = namedtuple('RankedDoc', 'query_id doc_id rank score')
+        run = [RankedDoc('1', 'A', 1, 0.9), RankedDoc('1', 'B', 2, 0.1)]
+        qrels = {'1': {'A': 1, 'B': 0}}
+        measure = ir_measures.nDCG@2
+        result = ir_measures.gdeval.calc_aggregate([measure], qrels, run)
+        self.assertEqual(result[measure], 1.0)
 
     def test_nDCG(self):
         qrels = list(ir_measures.read_trec_qrels('''
