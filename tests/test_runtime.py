@@ -5,6 +5,30 @@ import pandas as pd
 
 class TestRuntime(unittest.TestCase):
 
+    def test_ignore_run_only_queries(self):
+        qrels = {'hit': {'a': 1}, 'missing': {'b': 1}}
+        run = {'hit': {'a': 2., 'other': 1.}, 'extra': {'c': 3.}}
+
+        def count_docs(qrels, run):
+            return run.groupby('query_id').size().items()
+
+        for measure in (ir_measures.define(count_docs),
+                        ir_measures.define_byquery(lambda qrels, run: len(run))):
+            with self.subTest(measure=measure):
+                scores = {m.query_id: m.value for m in measure.iter_calc(qrels, run)}
+                self.assertEqual(scores, {'hit': 2, 'missing': 0})
+                self.assertEqual((measure@1).calc_aggregate(qrels, run), 0.5)
+
+    def test_ignore_unused_query_categories(self):
+        run = pd.DataFrame({'query_id': pd.Categorical(['hit', 'extra'])})
+        qrels = pd.DataFrame({'query_id': ['hit']})
+
+        def count_docs(qrels, run):
+            return run.groupby('query_id', observed=False).size().items()
+
+        measure = ir_measures.define(count_docs)
+        self.assertEqual(measure.calc_aggregate(qrels, run), 1.)
+
     def test_non_doc_qrels(self):
         # source: https://thecleverprogrammer.com/2022/07/27/longest-common-prefix-using-python/
         def longestCommonPrefix(strs):

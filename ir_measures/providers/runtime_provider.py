@@ -77,6 +77,11 @@ class RuntimeEvaluator(providers.Evaluator):
         run = ir_measures.util.RunConverter(run, strict=False).as_pd_dataframe()
         if "query_id" not in run.columns:
             raise ValueError("Required column query_id not found in run. Found columns was " + str(run.columns.to_list()))
+        # Restrict the input before custom measures compute any cross-query statistics.
+        run = run[run['query_id'].isin(self.qrel_qids)]
+        if run['query_id'].dtype == 'category':
+            # Older pandas groupby defaults include unused categories as empty groups.
+            run = run.assign(query_id=run['query_id'].cat.remove_unused_categories())
         sort_columns = ['query_id']
         sort_orders = [True]
         if 'score' in run.columns:
