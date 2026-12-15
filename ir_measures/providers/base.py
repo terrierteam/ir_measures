@@ -65,7 +65,12 @@ class _IgnoreSelfEvaluator(Evaluator):
             first, second = QrelsConverter(qrels).tee(2)
             self.ordinary = provider._evaluator(ordinary, first.qrels)
             qrels = second.qrels
-        self.filtered = provider._evaluator(list(self.filtered_measures), qrels)
+        # Keep the query even when its only judgment is the self-match.
+        filtered_qrels = {
+            qid: {did: rel for did, rel in docs.items() if did != qid} if qid in docs else docs
+            for qid, docs in QrelsConverter(qrels).as_dict_of_dict().items()
+        }
+        self.filtered = provider._evaluator(list(self.filtered_measures), filtered_qrels)
         super().__init__(measures, self.filtered.qrel_qids)
 
     def _iter_calc(self, run):
