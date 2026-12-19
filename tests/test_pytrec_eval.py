@@ -392,6 +392,19 @@ class TestPytrecEval(BaseMeasureTest):
         self.assertEqual(res[ir_measures.SetF(rel=3)], 0)
 
 
+    def test_IPrec_close_recall_thresholds(self):
+        qrels = {'q': {str(i): 1 for i in range(100)}}
+        run = {'q': {str(i): float(100 - i) for i in range(50)}}
+        at_half = ir_measures.IPrec@0.5
+        above_half = ir_measures.IPrec@0.501
+        below_half = ir_measures.IPrec@0.499
+        expected = {below_half: 1., at_half: 1., above_half: 0.}
+        for measures in itertools.permutations(expected):
+            self.assertEqual(ir_measures.pytrec_eval.calc_aggregate(measures, qrels, run), expected)
+        self.assertEqual(ir_measures.calc_aggregate([above_half], qrels, run), {above_half: 0.})
+        tiny = ir_measures.IPrec@1e-5
+        self.assertEqual(ir_measures.calc_aggregate([tiny], qrels, run), {tiny: 1.})
+
     def test_IPrec(self):
         qrels = list(ir_measures.read_trec_qrels('''
 0 0 D0 1

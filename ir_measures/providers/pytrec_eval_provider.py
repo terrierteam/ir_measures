@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import ir_measures
 from ir_measures import providers, measures, Metric
 from ir_measures.providers.base import Any, Choices, NOT_PROVIDED
@@ -60,6 +62,7 @@ class PytrecEvalProvider(providers.Provider):
     def _build_invokers(self, measures, qrels):
         invocations = {}
         setf_count = 0
+        iprec_counts = {}
         for measure in measures:
             match_str = None
             if measure.NAME == 'P':
@@ -148,8 +151,15 @@ class PytrecEvalProvider(providers.Provider):
                 invocation_key = (measure['rel'], 0, None, measure['judged_only'])
                 measure_str = f'success_{measure["cutoff"]}'
             elif measure.NAME == 'IPrec':
-                invocation_key = (measure['rel'], 0, None, measure['judged_only'])
-                measure_str = f'iprec_at_recall_{measure["recall"]:.2f}'
+                # pytrec_eval accepts the full cutoff but rounds the result key to two decimals.
+                recall = measure['recall']
+                measure_str = f'iprec_at_recall_{Decimal(str(recall)):f}'
+                match_str = f'iprec_at_recall_{recall:.2f}'
+                # Only split invocations when two cutoffs would share a result key.
+                key = (measure['rel'], measure['judged_only'], match_str)
+                slot = iprec_counts.get(key, 0)
+                iprec_counts[key] = slot + 1
+                invocation_key = (measure['rel'], slot, None, measure['judged_only'])
             else:
                 raise ValueError(f'unsupported measure {measure}')
 
