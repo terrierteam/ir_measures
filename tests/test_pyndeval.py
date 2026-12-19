@@ -47,7 +47,17 @@ class TestPynedvalEval(unittest.TestCase):
             StRecall@5,
             StRecall(rel=2)@10,
         ]
-        ir_measures.pyndeval.calc_aggregate(measures, qrels, run)
+        provider = ir_measures.pyndeval
+        expected = [metric for m in measures for metric in provider.iter_calc([m], qrels, run)]
+        for order in (measures, measures[::-1]):
+            self.assertCountEqual(provider.calc(order, qrels, iter(run)).per_query, expected)
+
+    def test_judged_only(self):
+        qrels = [Qrel('q', 'a', 1, '0'), Qrel('q', 'a', 1, '1')]
+        run = {'q': {'unjudged': 2.0, 'a': 1.0}}
+        all_docs, judged = P_IA@1, P_IA(judged_only=True)@1
+        result = ir_measures.pyndeval.calc_aggregate([judged, all_docs], qrels, run)
+        self.assertEqual(result, {judged: 1.0, all_docs: 0.0})
 
     def test_ERR_IA(self):
         qrels = list(ir_measures.read_trec_qrels('''

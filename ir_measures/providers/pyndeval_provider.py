@@ -1,4 +1,5 @@
 import sys
+from itertools import groupby
 import ir_measures
 from ir_measures import providers, measures
 from ir_measures.providers.base import Any, Metric
@@ -100,10 +101,15 @@ class PyNdEvalEvaluator(providers.Evaluator):
         self.invokers = invokers
 
     def _iter_calc(self, run):
-        # Convert run to dict_of_dict
         run = ir_measures.util.RunConverter(run).as_sorted_namedtuple_iter()
-        for invoker in self.invokers:
-            yield from invoker.iter_calc(run)
+        if len(self.invokers) == 1:
+            yield from self.invokers[0].iter_calc(run)
+        elif self.invokers:
+            # Share one ranking at a time, since the sorted run is a single-pass iterator.
+            for _, docs in groupby(run, key=lambda doc: doc.query_id):
+                ranking = list(docs)
+                for invoker in self.invokers:
+                    yield from invoker.iter_calc(ranking)
 
 
 class PyNdEvalInvoker:
@@ -117,13 +123,7 @@ class PyNdEvalInvoker:
 
     def iter_calc(self, run):
         if self.qid_did_filter is not None: # used when judged_only
-            filtered_run = {}
-            for qid in run:
-                filtered_run[qid] = {}
-                for did, score in run[qid].items():
-                    if (qid, did) in self.qid_did_filter:
-                        filtered_run[qid][did] = score
-            run = filtered_run
+            run = (doc for doc in run if (doc.query_id, doc.doc_id) in self.qid_did_filter)
         for record in self.evaluator.evaluate_iter(run):
             query_id = record['query_id']
             del record['query_id']
