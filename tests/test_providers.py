@@ -30,6 +30,7 @@ class TestPytrecEval(unittest.TestCase):
         for measure in [R(ignore_self=True)@1, AP(ignore_self=True), nDCG(ignore_self=True)@2]:
             self.assertEqual(measure.calc_aggregate({'a': qrels['a']}, run), 1.)
             self.assertEqual(list(measure.iter_calc({'c': qrels['c']}, run)), [Metric('c', measure, 0.)])
+            self.assertAlmostEqual(measure.calc_aggregate(qrels, run), 2 / 3)
 
     def test_empty(self):
         qrels = list(ir_measures.read_trec_qrels('''
