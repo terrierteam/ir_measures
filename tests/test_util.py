@@ -59,6 +59,33 @@ class TestUtil(unittest.TestCase):
             with self.subTest(key):
                 self.assertEqual(ir_measures.parse_measure(key), value)
 
+    def test_measure_equality_ignores_parameter_order(self):
+        # The same measure built with its parameters in a different order
+        # must compare and hash equally, so it can be used to look results
+        # up in the dicts calc_aggregate returns.
+        measure = AP(rel=2, judged_only=True)
+        same_measure = AP(judged_only=True, rel=2)
+        self.assertEqual(measure, same_measure)
+        self.assertEqual(hash(measure), hash(same_measure))
+        # The canonical spelling follows SUPPORTED_PARAMS order, so the
+        # established name is preserved for lookups in saved results.
+        self.assertEqual(repr(measure), 'AP(rel=2,judged_only=True)')
+        self.assertEqual(repr(same_measure), 'AP(rel=2,judged_only=True)')
+        self.assertEqual({measure: 1.0}[same_measure], 1.0)
+        self.assertEqual(
+            ir_measures.parse_measure('AP(judged_only=True, rel=2)'), measure
+        )
+
+    def test_calc_aggregate_canonicalizes_parameter_order(self):
+        measure = AP(rel=2, judged_only=True)
+        same_measure = AP(judged_only=True, rel=2)
+        qrels = {'q': {'d1': 1, 'd2': 2}}
+        run = {'q': {'d1': 2.0, 'd2': 1.0}}
+        result = ir_measures.calc_aggregate([measure, same_measure], qrels, run)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[measure], 0.5)
+        self.assertEqual(result[same_measure], 0.5)
+
     def test_qrels_converter(self):
         qrels_list = [
             ir_measures.Qrel('1', 'A', 1),
