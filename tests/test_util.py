@@ -72,6 +72,16 @@ class TestUtil(unittest.TestCase):
             ir_measures.parse_measure('AP(judged_only=True, rel=2)'), measure
         )
 
+    def test_calc_aggregate_canonicalizes_parameter_order(self):
+        measure = AP(rel=2, judged_only=True)
+        same_measure = AP(judged_only=True, rel=2)
+        qrels = {'q': {'d1': 1, 'd2': 2}}
+        run = {'q': {'d1': 2.0, 'd2': 1.0}}
+        result = ir_measures.calc_aggregate([measure, same_measure], qrels, run)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[measure], 0.5)
+        self.assertEqual(result[same_measure], 0.5)
+
     def test_qrels_converter(self):
         qrels_list = [
             ir_measures.Qrel('1', 'A', 1),
