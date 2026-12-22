@@ -67,6 +67,10 @@ class TestUtil(unittest.TestCase):
         same_measure = AP(judged_only=True, rel=2)
         self.assertEqual(measure, same_measure)
         self.assertEqual(hash(measure), hash(same_measure))
+        # The canonical spelling follows SUPPORTED_PARAMS order, so the
+        # established name is preserved for lookups in saved results.
+        self.assertEqual(repr(measure), 'AP(rel=2,judged_only=True)')
+        self.assertEqual(repr(same_measure), 'AP(rel=2,judged_only=True)')
         self.assertEqual({measure: 1.0}[same_measure], 1.0)
         self.assertEqual(
             ir_measures.parse_measure('AP(judged_only=True, rel=2)'), measure
