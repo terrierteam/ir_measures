@@ -87,7 +87,12 @@ class Measure:
 
     def __repr__(self):
         result = self.__name__
-        params = ','.join(f'{k}={self._param_repr(v)}' for k, v in self.params.items() if k != self.AT_PARAM and v != self.SUPPORTED_PARAMS[k].default)
+        # Sort by parameter name so the repr (which __eq__ and __hash__ are
+        # based on) does not depend on the order parameters were passed in:
+        # AP(rel=2, judged_only=True) and AP(judged_only=True, rel=2) are the
+        # same measure and must compare and hash equally, e.g. when looking
+        # a measure up in the dict returned by calc_aggregate.
+        params = ','.join(f'{k}={self._param_repr(v)}' for k, v in sorted(self.params.items()) if k != self.AT_PARAM and v != self.SUPPORTED_PARAMS[k].default)
         if params:
             result = f'{result}({params})'
         if self.AT_PARAM in self.params:

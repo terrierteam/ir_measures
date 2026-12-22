@@ -59,6 +59,19 @@ class TestUtil(unittest.TestCase):
             with self.subTest(key):
                 self.assertEqual(ir_measures.parse_measure(key), value)
 
+    def test_measure_equality_ignores_parameter_order(self):
+        # The same measure built with its parameters in a different order
+        # must compare and hash equally, so it can be used to look results
+        # up in the dicts calc_aggregate returns.
+        measure = AP(rel=2, judged_only=True)
+        same_measure = AP(judged_only=True, rel=2)
+        self.assertEqual(measure, same_measure)
+        self.assertEqual(hash(measure), hash(same_measure))
+        self.assertEqual({measure: 1.0}[same_measure], 1.0)
+        self.assertEqual(
+            ir_measures.parse_measure('AP(judged_only=True, rel=2)'), measure
+        )
+
     def test_qrels_converter(self):
         qrels_list = [
             ir_measures.Qrel('1', 'A', 1),
