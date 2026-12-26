@@ -44,12 +44,16 @@ def main_cli():
     parser.add_argument('qrels')
     parser.add_argument('run')
     parser.add_argument('measures', nargs='+')
+    parser.add_argument('-M', dest='default_cutoff', type=int, metavar='N',
+                        help='set a default cutoff for measures that support it, keeping explicit cutoffs')
     parser.add_argument('--places', '-p', type=int, default=DEFAULT_PLACES)
     parser.add_argument('--by_query', '-q', action='store_true')
     parser.add_argument('--no_summary', '-n', action='store_true')
     parser.add_argument('--output_format', '-o', choices=OUTPUT_FORMATS.keys(), default='tsv')
     parser.add_argument('--provider', choices=ir_measures.providers.registry.keys())
     args = parser.parse_args()
+    if args.default_cutoff is not None and args.default_cutoff < 1:
+        parser.error('-M requires a positive integer')
     qrels = _get_qrels(args)
     run = ir_measures.read_trec_run(args.run)
     measures = _get_measures(args)
@@ -103,6 +107,9 @@ def _get_measures(args):
         for m in mstr.split():
             try:
                 measure = ir_measures.parse_measure(m)
+                if (args.default_cutoff is not None and 'cutoff' in measure.SUPPORTED_PARAMS
+                        and 'cutoff' not in measure.params):
+                    measure = measure(cutoff=args.default_cutoff)
                 if measure not in measures:
                     measures.append(measure)
             except ValueError:

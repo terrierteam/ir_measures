@@ -151,12 +151,13 @@ NumRet(rel=1)   10272.0000
 Syntax:
 
 ```
-ir_measures qrels run measures... [-q] [-n] [-p 4]
+ir_measures qrels run measures... [-M N] [-q] [-n] [-p 4]
 ```
 
  - `qrels`: a TREC-formatted QRELS file
  - `run`: a TREC-formatted results file
  - `measures`: one or more measure name strings. Note that in bash, `()` must be in single quotes. For simplicity, you can provide multiple meaures in a single quotation, which are split on whitespace.
+ - `-M N` supplies a positive default cutoff to measures that accept one. For example, `-M 1000 AP P@5 SetR` reports `AP@1000`, `P@5` and `SetR`. The full run remains available to all measures.
  - `-q`: provide results for each query individually
  - `-n`: when used with `-q`, skips summary statistics
  - `-p`: number of decimal places to report results (default: 4)

@@ -53,6 +53,9 @@ calculated by ``iter_calc``. Thus, they may not be in a predictable order [1]_.
 Full list of command line arguments:
 
  - ``-h`` (``--help``): print information about running the command
+ - ``-M N`` supplies a positive default cutoff for measures that accept a cutoff and
+   have none specified. For example, ``-M 1000 'P(rel=3)' nDCG@20 SetR`` reports
+   ``P(rel=3)@1000``, ``nDCG@20`` and ``SetR``. The input run is never truncated.
  - ``-p X`` (``--places X``): number of decimal places to use when writing the output. Default: ``4``.
  - ``-q`` (``--by_query``): print the results by query (topic), as shown above.
  - ``-n`` (``--no_summary``): when used with ``-q``, does not print aggregated (``all``) values.
