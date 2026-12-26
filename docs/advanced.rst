@@ -25,7 +25,9 @@ Empty Set Behaviour
 ir-measures normalizes the behavior across tools by always returning results based on all queries
 that appear in the provided qrels, regardless of what appears in the run. This corresponds with
 the ``-c`` flag in ``trec_eval``. Queries that appear in the run but not the qrels are ignored,
-and queries that appear in the qrels but not the run are given a score of 0.
+and queries that appear in the qrels but not the run are scored as empty rankings.
+For example, such a query contributes 0 to precision and recall, 1 to ``NumQ``, and the
+number of relevant documents in its judgments to ``NumRel``.
 
 This behaviour is based on the following reasoning:
 
