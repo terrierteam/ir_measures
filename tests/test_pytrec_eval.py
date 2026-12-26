@@ -93,6 +93,20 @@ class TestPytrecEval(BaseMeasureTest):
         self.assertEqual(result[1].value, 1)
         self.assertEqual(provider.calc_aggregate([measure], qrels, run)[measure], 2)
 
+    def test_qrel_counts_for_missing_queries(self):
+        qrels = {'a': {'d1': 1}, 'b': {'d2': 2, 'd3': 1, 'd4': 0, 'd5': -1}}
+        num_q, num_rel, hits = ir_measures.NumQ, ir_measures.NumRel, ir_measures.NumRelRet
+        evaluator = ir_measures.evaluator([num_q, num_rel, hits], qrels)
+
+        run = {'a': {'d1': 1.0}, 'extra': {'d2': 1.0}}
+        result = evaluator.calc(run)
+        self.assertCountEqual(result.per_query, [
+            Metric('a', num_q, 1), Metric('a', num_rel, 1), Metric('a', hits, 1),
+            Metric('b', num_q, 1), Metric('b', num_rel, 2), Metric('b', hits, 0),
+        ])
+        self.assertEqual(result.aggregated, {num_q: 2, num_rel: 3, hits: 1})
+        self.assertEqual(evaluator.calc_aggregate({}), {num_q: 2, num_rel: 3, hits: 0})
+
     def test_NumRel(self):
         qrels = list(ir_measures.read_trec_qrels('''
 0 0 D0 0

@@ -199,12 +199,19 @@ class PytrecEvalInvoker:
     def __init__(self, pte, qrels, measure_map, rel_level, judged_only):
         self.evaluator = pte.RelevanceEvaluator(qrels, [m for _, m in measure_map.values()], relevance_level=rel_level, judged_docs_only_flag=1 if judged_only else 0)
         self.measure_map = measure_map
+        # pytrec_eval omits queries missing from the run. Keep their counts across runs
+        # without retaining the full qrels.
+        if 'num_rel' in measure_map:
+            self.num_rel = {qid: sum(rel >= rel_level for rel in docs.values()) for qid, docs in qrels.items()}
 
     def iter_calc(self, run):
         result = self.evaluator.evaluate(run)
         for query_id, meas in result.items():
             for measure_str, value in meas.items():
                 yield Metric(query_id=query_id, measure=self.measure_map[measure_str][0], value=value)
+        if 'num_rel' in self.measure_map:
+            for query_id in sorted(self.num_rel.keys() - result.keys()):
+                yield Metric(query_id=query_id, measure=self.measure_map['num_rel'][0], value=self.num_rel[query_id])
 
 
 providers.register(PytrecEvalProvider())

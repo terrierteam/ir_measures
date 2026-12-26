@@ -11,6 +11,7 @@ class _NumQ(measures.Measure):
     PRETTY_NAME = 'Number of Queries'
     SHORT_DESC = 'The number of queries present in the qrels'
     SUPPORTED_PARAMS = {}
+    DEFAULT = 1. # every query in the qrels counts, even with no results
 
     def aggregator(self):
         return SumAgg()
