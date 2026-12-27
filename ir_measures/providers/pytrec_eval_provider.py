@@ -211,7 +211,7 @@ class PytrecEvalInvoker:
                 yield Metric(query_id=query_id, measure=self.measure_map[measure_str][0], value=value)
         if 'num_rel' in self.measure_map:
             for query_id in sorted(self.num_rel.keys() - result.keys()):
-                yield Metric(query_id=query_id, measure=self.measure_map['num_rel'][0], value=self.num_rel[query_id])
+                yield Metric(query_id=query_id, measure=self.measure_map['num_rel'][0], value=float(self.num_rel[query_id]))
 
 
 providers.register(PytrecEvalProvider())

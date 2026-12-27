@@ -104,6 +104,9 @@ class TestPytrecEval(BaseMeasureTest):
             Metric('a', num_q, 1), Metric('a', num_rel, 1), Metric('a', hits, 1),
             Metric('b', num_q, 1), Metric('b', num_rel, 2), Metric('b', hits, 0),
         ])
+        for metric in result.per_query:
+            if metric.measure == num_rel:
+                self.assertIsInstance(metric.value, float)
         self.assertEqual(result.aggregated, {num_q: 2, num_rel: 3, hits: 1})
         self.assertEqual(evaluator.calc_aggregate({}), {num_q: 2, num_rel: 3, hits: 0})
 
