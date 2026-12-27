@@ -97,7 +97,9 @@ class FallbackEvaluator(providers.Evaluator):
         super().__init__(measures, evaluators[0].qrel_qids)
         self.evaluators = evaluators
 
-    def _iter_calc(self, run):
+    def iter_calc(self, run):
+        # Each evaluator already handles missing queries. Applying defaults again
+        # would add zeros for queries intentionally omitted by Accuracy.
         runs_teed = RunConverter(run).tee(len(self.evaluators))
         for evaluator, run in zip(self.evaluators, runs_teed):
             yield from evaluator.iter_calc(run.run)
