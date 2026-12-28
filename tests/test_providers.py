@@ -145,6 +145,20 @@ class TestPytrecEval(unittest.TestCase):
         numpy.testing.assert_equal(ir_measures.compat.calc_aggregate([Compat(p=0.8)], empty, empty), {Compat(p=0.8): float('NaN')})
         numpy.testing.assert_equal(ir_measures.accuracy.calc_aggregate([Accuracy()], empty, empty), {Accuracy(): float('NaN')})
 
+    def test_measures_iterator(self):
+        qrels = {'0': {'D0': 1}, '1': {'D1': 1}}
+        run = {'0': {'D0': 2.0, 'D9': 1.0}}
+        for provider, measures in [
+            (ir_measures.judged, [Judged@1, Judged@2]),
+            (ir_measures.compat, [Compat(p=0.8), Compat(p=0.9)]),
+            (ir_measures.msmarco, [RR@5, RR@10]),
+        ]:
+            with self.subTest(provider=provider.NAME):
+                expected = set(provider.iter_calc(measures, qrels, run))
+                self.assertEqual({m.query_id for m in expected}, {'0', '1'})
+                self.assertEqual(set(provider.iter_calc(iter(measures), qrels, run)), expected)
+                aggregate = provider.calc_aggregate(measures, qrels, run)
+                self.assertEqual(provider.calc_aggregate(iter(measures), qrels, run), aggregate)
 
 
 if __name__ == '__main__':

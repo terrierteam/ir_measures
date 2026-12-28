@@ -77,13 +77,13 @@ class Provider:
         can efficiently process multiple runs.
         """
         self._check_available()
-        return self._evaluator(measures, qrels)
+        # measures may be an iterator, and the evaluators use it more than once
+        return self._evaluator(list(measures), qrels)
 
     @contextlib.contextmanager
     def calc_ctxt(self, measures, qrels):
         warnings.warn("calc_ctxt deprecated in 0.2.0. Please use .evaluator(measures, qrels) instead.", DeprecationWarning)
-        self._check_available()
-        evaluator = self._evaluator(measures, qrels)
+        evaluator = self.evaluator(measures, qrels)
         def _eval(run):
             yield from evaluator.iter_calc(run)
         yield _eval
@@ -99,7 +99,7 @@ class Provider:
         raise NotImplementedError()
 
     def _iter_calc(self, measures: Iterable[Measure], qrels: TYPE_QREL, run: TYPE_RUN):
-        return self._evaluator(measures, qrels).iter_calc(run)
+        return self.evaluator(measures, qrels).iter_calc(run)
 
     def calc_aggregate(self, measures: Iterable[Measure], qrels: TYPE_QREL, run: TYPE_RUN) -> Dict[Measure, Union[float, int]]:
         """
