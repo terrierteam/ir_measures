@@ -37,6 +37,25 @@ class TestRuntime(unittest.TestCase):
             else:
                 raise Exception()
 
+    def test_define_byquery_keeps_judgments_with_duplicate_index_labels(self):
+        # Row labels are not unique after concatenating independently judged batches.
+        qrels = pd.DataFrame({
+            'query_id': ['b', 'a', 'b', 'a'],
+            'doc_id': ['x', 'y', 'z', 'x'],
+            'relevance': [3, 2, 0, 1],
+        }, index=[7, 3, 7, 3])
+        run = {'a': {'x': 1., 'y': 2.}, 'b': {'z': 2., 'x': 1.}}
+
+        def top_grade(judgments, ranking):
+            self.assertEqual(len(judgments), 2)
+            self.assertEqual(judgments['query_id'].unique().tolist(), [ranking.iloc[0].query_id])
+            self.assertEqual(judgments.index.tolist(), [3, 3] if ranking.iloc[0].query_id == 'a' else [7, 7])
+            return judgments.set_index('doc_id').loc[ranking.iloc[0].doc_id, 'relevance']
+
+        measure = ir_measures.define_byquery(top_grade)
+        scores = {m.query_id: m.value for m in (measure@1).iter_calc(qrels, run)}
+        self.assertEqual(scores, {'a': 2, 'b': 0})
+
     def test_define_byquery(self):
         def my_p(qrels, run):
             run = run.merge(qrels, 'left', on=['doc_id'])

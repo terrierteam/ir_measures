@@ -148,8 +148,11 @@ def define(
 
 def _byquery_impl(impl):
     def _wrapped(qrels, run):
+        # Index once by position: query IDs can repeat across batches with
+        # overlapping DataFrame index labels.
+        positions = qrels.groupby("query_id", sort=False, observed=True).indices
         for qid, run_subdf in run.groupby("query_id"):
-            qrels_subdf = qrels[qrels['query_id'] == qid]
+            qrels_subdf = qrels.iloc[positions.get(qid, [])]
             res = impl(qrels_subdf, run_subdf)
             yield qid, res
     return _wrapped
