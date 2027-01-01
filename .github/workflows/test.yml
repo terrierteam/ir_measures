@@ -37,7 +37,7 @@ jobs:
 
      - name: Unit Test
        run: |
-         pytest --durations=20 -p no:faulthandler --json-report --json-report-file ${{ env.runtag }}.results.json --cov ir_measures --cov-report json:${{ env.runtag }}.coverage.json tests/
+         pytest --durations=20 -p no:faulthandler --ctrf-report=ctrf-report.json --ctrf-report=${{ env.runtag }}.results.json --cov ir_measures --cov-report json:${{ env.runtag }}.coverage.json tests/
 
      - name: Report Test Results
        if: always()
