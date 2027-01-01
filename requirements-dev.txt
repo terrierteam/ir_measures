@@ -7,4 +7,4 @@ cwl-eval
 pytest
 pytest-cov
 pytest-subtests
-pytest-json-report
+pytest-ctrf-report>=0.1.4
